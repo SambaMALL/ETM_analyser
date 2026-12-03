@@ -36,7 +36,7 @@ function Indices() {
       <PageHeader title="Indices de pollution géochimiques" desc="Les indices sont calculés sur la concentration moyenne par station et par élément, rapportée à la valeur de fond géochimique saisie ci-dessous." />
       <Panel
         title="Concentrations de référence (fond géochimique)"
-        desc={`Unité : ${BASE_UNIT[a.matrix]}. ${a.matrix === "Sol" ? "Valeurs par défaut : shale moyen (Turekian & Wedepohl, 1961)." : "Par défaut : limite du référentiel choisi."}`}
+        desc={`Unité : ${BASE_UNIT[a.matrix]}. ${a.matrix === "Sol" ? "Valeurs par défaut : shale moyen (Turekian & Wedepohl, 1961)." : "Par défaut : limite du référentiel choisi."}${a.elements.some(isParticulate) ? " Les particules (PM2.5, PM10) ne sont pas concernées : elles sont évaluées dans l'analyse de conformité (valeurs guides OMS)." : ""}`}
         actions={
           <Button size="sm" variant="ghost" onClick={() => a.elements.forEach((el) => a.setRef(el, undefined))}>
             <RotateCcw className="mr-1.5 h-4 w-4" />

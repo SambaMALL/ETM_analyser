@@ -321,6 +321,8 @@ export function interpretLimits(d: ReportInput): Item[] {
   const unitIssue = d.conf.filter((c) => c.limit != null && c.ratio == null).length;
   if (unitIssue) out.push({ text: `${unitIssue} ${pl(unitIssue, "mesure")} ${pl(unitIssue, "n'a pas pu être comparée", "n'ont pas pu être comparées")} à ${unitIssue > 1 ? "leur" : "sa"} limite en raison d'unités incompatibles.` });
 
+  if (d.elements.some(isParticulate)) out.push({ text: "Les particules (PM2.5, PM10) ne sont pas intégrées aux indices géochimiques : elles sont évaluées uniquement par comparaison aux valeurs guides du référentiel retenu. Chaque mesure est comparée individuellement à la valeur guide, alors que la valeur annuelle de l'OMS s'applique à une moyenne sur l'année et celle sur 24 h au 99e centile des moyennes journalières : le taux de dépassement observé est donc indicatif." });
+
   // Valeurs de référence des indices
   const matrix = d.matrix as Matrix;
   const parts = d.elements.filter(isParticulate);
