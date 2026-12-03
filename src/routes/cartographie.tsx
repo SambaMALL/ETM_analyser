@@ -8,7 +8,7 @@ import { DataTable } from "@/components/etm/DataTable";
 import { SpatialMap } from "@/components/etm/SpatialMap";
 import { useAnalysis } from "@/lib/etm/store";
 import { convert, fmt } from "@/lib/etm/analysis";
-import { BASE_UNIT } from "@/lib/etm/norms";
+import { BASE_UNIT, isParticulate } from "@/lib/etm/norms";
 import {
   bestIdwPower, computeGrid, crossValidate, fitVariogram, gamma, idwCrossValidate, idwPredictor,
   krigingPredictor, krigingStdPredictor, mergeDuplicates, type CVResult, type SPoint, type VModel,
@@ -92,7 +92,7 @@ function MapPage() {
       <PageHeader title="Cartographie & Interpolation">
         <div className="flex gap-2">
           <NativeSelect value={v} onChange={(x) => setV(x ?? "conc")} options={Object.entries(LABELS).map(([value, label]) => ({ value, label }))} />
-          {isEl && <NativeSelect value={element} onChange={(x) => setEl(x ?? "")} options={a.elements.map((e) => ({ value: e, label: e }))} />}
+          {isEl && <NativeSelect value={element} onChange={(x) => setEl(x ?? "")} options={a.elements.filter((e) => v === "conc" || !isParticulate(e)).map((e) => ({ value: e, label: e }))} />}
         </div>
       </PageHeader>
       <div className="glass flex gap-3 rounded-2xl p-4 text-sm">

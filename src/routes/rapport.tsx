@@ -8,7 +8,7 @@ import { EmptyData, NativeSelect, PageHeader, Panel } from "@/components/etm/ui"
 import { confCols, exportCols, idxCols, stationCols } from "@/components/etm/columns";
 import { useAnalysis } from "@/lib/etm/store";
 import { convert } from "@/lib/etm/analysis";
-import { BASE_UNIT } from "@/lib/etm/norms";
+import { BASE_UNIT, isParticulate } from "@/lib/etm/norms";
 import { buildReport } from "@/lib/etm/report";
 import type { MapSet } from "@/lib/etm/report-maps";
 import type { SPoint, VModel } from "@/lib/etm/spatial";
@@ -51,7 +51,7 @@ function Report() {
   if (!a.matrixRows.length) return (<><PageHeader title="Rapport & Export" /><EmptyData /></>);
 
   const isStationVar = (ST_VARS as readonly string[]).includes(v);
-  const chosen = (els ?? defaultEls).filter((e) => a.elements.includes(e));
+  const chosen = (els ?? defaultEls).filter((e) => a.elements.includes(e) && (v === "conc" || !isParticulate(e)));
   const anyFigure = inc.stations || inc.idw || inc.krig || inc.std || inc.variogram;
   const floor = v === "igeo" ? undefined : 0;
   const finite = (p: SPoint) => Number.isFinite(p.value);
@@ -153,7 +153,7 @@ function Report() {
             ) : (
               <>
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
-                  {a.elements.map((e) => <Check key={e} checked={chosen.includes(e)} onChange={() => toggleEl(e)}>{e}</Check>)}
+                  {a.elements.filter((e) => v === "conc" || !isParticulate(e)).map((e) => <Check key={e} checked={chosen.includes(e)} onChange={() => toggleEl(e)}>{e}</Check>)}
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
                   {chosen.length === 0 ? "Aucun élément sélectionné : aucune carte ne sera ajoutée." : chosen.length > 5 ? `${chosen.length} éléments : le rapport sera long (plusieurs figures par élément).` : "Par défaut, les éléments qui dépassent la norme sont présélectionnés."}

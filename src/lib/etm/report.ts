@@ -2,6 +2,7 @@ import {
   AlignmentType, BorderStyle, Document, Footer, Header, HeadingLevel, HeightRule, ImageRun, NumberFormat, Packer, PageNumber, Paragraph,
   LineRuleType, SectionType, ShadingType, SimpleField, Table, TableCell, TableLayoutType, TableOfContents, TableRow, TabStopType, TextRun, VerticalAlign, WidthType,
 } from "docx";
+import { isParticulate } from "./norms";
 import { downloadBlob, fmt as fmtDot, interp, type ConfRow, type IndexRow, type Row, type StationIdx } from "./analysis";
 import { REFERENCES } from "./references";
 import { bestIdwPower, computeGrid, crossValidate, fitVariogram, idwCrossValidate, idwPredictor, krigingPredictor, krigingStdPredictor, mergeDuplicates, type CVResult, type VModel } from "./spatial";
@@ -184,7 +185,7 @@ async function mapsSection(ctx: Ctx, sets: MapSet[], o: MapOptions, no: number, 
       continue;
     }
     const label = s.label + (s.unit ? ` (${s.unit})` : "");
-    const limNote = s.limit != null ? ` Cercle rouge : dépassement de ${s.limitLabel ?? "la norme"}.` : "";
+    const limNote = s.limit != null ? ` Cercle rouge : dépassement de la limite « ${s.limitLabel ?? "norme"} ».` : "";
     const cvRows: string[][] = [];
     let idwInfo: { power: number; cv: CVResult } | undefined;
     let krigInfo: { model: VModel; fit: ReturnType<typeof fitVariogram>; cv: CVResult } | undefined;
@@ -326,7 +327,7 @@ function kpiCards(d: { matrix: string; elements: string[]; kpi: { stations: numb
   const cards: { label: string; value: string; sub: string; fill: string; color: string }[] = [
     { label: "TAUX DE CONFORMITÉ", value: withNorm ? `${fx(k.rate, 1)} %` : "—", sub: `${k.ok} / ${withNorm} mesures conformes`, fill: C.light, color: C.primary },
     { label: "MESURES", value: String(k.total), sub: `${k.stations} stations`, fill: C.light, color: C.primary },
-    { label: "ÉLÉMENTS", value: String(d.elements.length), sub: `Matrice ${d.matrix.toLowerCase()}`, fill: C.light, color: C.primary },
+    { label: d.elements.some(isParticulate) ? "PARAMÈTRES" : "ÉLÉMENTS", value: String(d.elements.length), sub: `Matrice ${d.matrix.toLowerCase()}`, fill: C.light, color: C.primary },
     { label: "DÉPASSEMENTS", value: String(k.over), sub: k.total ? `${fx((k.over / k.total) * 100, 1)} % des mesures` : "—", fill: k.over ? C.redLight : C.light, color: k.over ? C.red : C.primary },
   ];
   const cw = Math.floor(W / 4);
@@ -395,14 +396,20 @@ export async function buildReport(d: {
   );
 
   body.push(H1("4. Indices de pollution"));
-  body.push(picture(barPng("Indice de risque écologique potentiel (RI) par station", d.stations.map((s) => s.station), d.stations.map((s) => s.ri), (v) => RI_COLORS[interp.ri(v).level] ?? RI_COLORS[0]!, "Classes de Hakanson : < 150 faible · 150–300 modéré · 300–600 considérable · > 600 très élevé"), 560, 265, "RI par station"));
-  body.push(...ctx.figure("Indice de risque écologique potentiel (RI) par station"));
-  if (on) body.push(...callout("Interprétation", interpretIndices(d)));
-  body.push(ctx.table("Indices de contamination par station et par élément"));
-  body.push(table(["Station", "Élément", "FC", "Igeo", "Er", "Interprétation Igeo"], d.idx.map((r) => [r.station, r.element, fx(r.fc, 2), fx(r.igeo, 2), fx(r.er, 1), interp.igeo(r.igeo).label])));
-  body.push(P(""));
-  body.push(ctx.table("Indices intégrés par station (PLI, Cd, RI, Nemerow)"));
-  body.push(table(["Station", "PLI", "Cd", "RI", "Nemerow", "Interprétation RI"], d.stations.map((s) => [s.station, fx(s.pli, 2), fx(s.cd, 2), fx(s.ri, 1), fx(s.nemerow, 2), interp.ri(s.ri).label])));
+  const metalIdx = d.idx.filter((r) => !isParticulate(r.element));
+  const metalSt = d.stations.filter((s) => s.n > 0);
+  if (!metalSt.length) {
+    body.push(P("Aucun indice de pollution n'est calculé : les indices (FC, Igeo, Er, PLI, Cd, RI, Nemerow) ne concernent que les éléments traces, et le jeu de données ne contient que des particules (PM2.5, PM10)."));
+  } else {
+    body.push(picture(barPng("Indice de risque écologique potentiel (RI) par station", metalSt.map((s) => s.station), metalSt.map((s) => s.ri), (v) => RI_COLORS[interp.ri(v).level] ?? RI_COLORS[0]!, "Classes de Hakanson : < 150 faible · 150–300 modéré · 300–600 considérable · > 600 très élevé"), 560, 265, "RI par station"));
+    body.push(...ctx.figure("Indice de risque écologique potentiel (RI) par station"));
+    if (on) body.push(...callout("Interprétation", interpretIndices(d)));
+    body.push(ctx.table("Indices de contamination par station et par élément"));
+    body.push(table(["Station", "Élément", "FC", "Igeo", "Er", "Interprétation Igeo"], metalIdx.map((r) => [r.station, r.element, fx(r.fc, 2), fx(r.igeo, 2), fx(r.er, 1), interp.igeo(r.igeo).label])));
+    body.push(P(""));
+    body.push(ctx.table("Indices intégrés par station (PLI, Cd, RI, Nemerow)"));
+    body.push(table(["Station", "PLI", "Cd", "RI", "Nemerow", "Interprétation RI"], metalSt.map((s) => [s.station, fx(s.pli, 2), fx(s.cd, 2), fx(s.ri, 1), fx(s.nemerow, 2), interp.ri(s.ri).label])));
+  }
 
   const maps = d.maps ? await mapsSection(ctx, d.maps.sets, d.maps.opts, 5, on) : [];
   body.push(...maps);

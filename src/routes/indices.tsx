@@ -7,7 +7,7 @@ import { EmptyData, PageHeader, Panel } from "@/components/etm/ui";
 import { DataTable } from "@/components/etm/DataTable";
 import { exportCols, idxCols, stationCols } from "@/components/etm/columns";
 import { useAnalysis } from "@/lib/etm/store";
-import { BASE_UNIT, TOXIC_FACTOR } from "@/lib/etm/norms";
+import { BASE_UNIT, TOXIC_FACTOR, isParticulate } from "@/lib/etm/norms";
 import { pageHead } from "@/lib/etm/head";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +45,7 @@ function Indices() {
         }
       >
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
-          {a.elements.map((el) => (
+          {a.elements.filter((el) => !isParticulate(el)).map((el) => (
             <label key={el} className="rounded-lg border p-2.5">
               <div className="mb-1 flex items-center justify-between text-xs">
                 <span className="font-semibold">{el}</span>
@@ -77,11 +77,11 @@ function Indices() {
 
       {tab === "el" ? (
         <Panel>
-          <DataTable cols={idxCols} rows={a.idx} actions={<Button size="sm" variant="outline" onClick={() => exportCols("indices_elements.csv", idxCols, a.idx)}><Download className="mr-1.5 h-4 w-4" />Exporter CSV</Button>} />
+          <DataTable cols={idxCols} rows={a.idx.filter((r) => !isParticulate(r.element))} actions={<Button size="sm" variant="outline" onClick={() => exportCols("indices_elements.csv", idxCols, a.idx.filter((r) => !isParticulate(r.element)))}><Download className="mr-1.5 h-4 w-4" />Exporter CSV</Button>} />
         </Panel>
       ) : (
         <Panel>
-          <DataTable cols={stationCols} rows={a.stations} actions={<Button size="sm" variant="outline" onClick={() => exportCols("indices_stations.csv", stationCols, a.stations)}><Download className="mr-1.5 h-4 w-4" />Exporter CSV</Button>} />
+          <DataTable cols={stationCols} rows={a.stations.filter((s) => s.n > 0)} actions={<Button size="sm" variant="outline" onClick={() => exportCols("indices_stations.csv", stationCols, a.stations.filter((s) => s.n > 0))}><Download className="mr-1.5 h-4 w-4" />Exporter CSV</Button>} />
         </Panel>
       )}
 
