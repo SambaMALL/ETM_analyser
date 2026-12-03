@@ -86,12 +86,22 @@ export function interpretSynthesis(d: ReportInput): Item[] {
   const k = d.kpi;
   const withNorm = k.ok + k.over;
   const nEl = d.elements.length;
-  let t = `L'analyse porte sur ${k.total} ${pl(k.total, "mesure")} réparties sur ${k.stations} ${pl(k.stations, "station")} et ${nEl} ${pl(nEl, "élément")} (${d.elements.join(", ")}), en matrice ${d.matrix.toLowerCase()}. ${d.normName ? `Elles sont comparées aux limites du référentiel « ${d.normName} ».` : "Aucun référentiel n'est sélectionné."}`;
-  if (withNorm < k.total) t += ` ${k.total - withNorm} ${pl(k.total - withNorm, "mesure")} (${pct((100 * (k.total - withNorm)) / k.total)}) ${pl(k.total - withNorm, "n'a pas pu être comparée", "n'ont pas pu être comparées")} faute de limite applicable dans ce référentiel.`;
+  const noun = d.elements.some(isParticulate) ? "paramètre" : "élément";
+  let t = `L'analyse porte sur ${k.total} ${pl(k.total, "mesure")} réparties sur ${k.stations} ${pl(k.stations, "station")} et ${nEl} ${pl(nEl, noun)} (${d.elements.join(", ")}), en matrice ${d.matrix.toLowerCase()}. ${d.normName ? `Elles sont comparées aux limites du référentiel « ${d.normName} ».` : "Aucun référentiel n'est sélectionné."}`;
+  const skipped = k.total - withNorm;
+  const unitIssue = d.conf.filter((c) => c.limit != null && c.ratio == null).length;
+  if (skipped > 0) {
+    const noLimit = skipped - unitIssue;
+    const noLimitEls = d.elements.filter((el) => d.conf.some((c) => c.element === el) && d.conf.filter((c) => c.element === el).every((c) => c.limit == null));
+    const aNoLimit = `faute de limite applicable dans ce référentiel${noLimitEls.length ? ` (${list(noLimitEls)})` : ""}`;
+    const aUnit = "en raison d'unités non reconnues ou incompatibles avec celle de la limite";
+    const head = ` ${skipped} ${pl(skipped, "mesure")} (${pct((100 * skipped) / k.total)}) ${pl(skipped, "n'a pas pu être comparée", "n'ont pas pu être comparées")}`;
+    t += noLimit > 0 && unitIssue > 0 ? `${head} : ${noLimit} ${aNoLimit} et ${unitIssue} ${aUnit}.` : `${head} ${noLimit > 0 ? aNoLimit : aUnit}.`;
+  }
   out.push({ text: t });
 
   if (withNorm === 0) {
-    out.push({ text: "Aucune comparaison réglementaire n'est possible avec le référentiel choisi : le taux de conformité ne peut pas être établi." });
+    out.push({ text: `Aucune comparaison réglementaire n'est possible : le taux de conformité ne peut pas être établi.${unitIssue > 0 ? " Vérifiez la colonne Unite du fichier importé (par exemple µg/m³ pour l'air, mg/L pour l'eau, mg/kg pour le sol) : les unités doivent être reconnues et compatibles avec celles du référentiel." : " Choisissez un référentiel qui couvre les éléments analysés."}` });
   } else {
     const r = k.rate;
     // Repères de lecture du taux global (convention de l'application, à valider)
@@ -118,7 +128,7 @@ export function interpretSynthesis(d: ReportInput): Item[] {
     const top = byEl.slice(0, 3);
     const share = (100 * top.reduce((a, s) => a + s.over.length, 0)) / over.length;
     out.push({
-      text: `Les ${over.length} ${pl(over.length, "dépassement")} concernent ${byEl.length} ${pl(byEl.length, "élément")}. ${byEl.length > top.length ? `Les plus fréquents sont ${list(top.map((s) => `${s.element} (${s.over.length})`))}, qui représentent ${pct(share, 0)} des dépassements.` : `Répartition : ${list(top.map((s) => `${s.element} (${s.over.length})`))}.`}`,
+      text: `Les ${over.length} ${pl(over.length, "dépassement")} concernent ${byEl.length} ${pl(byEl.length, noun)}. ${byEl.length > top.length ? `Les plus fréquents sont ${list(top.map((s) => `${s.element} (${s.over.length})`))}, qui représentent ${pct(share, 0)} des dépassements.` : `Répartition : ${list(top.map((s) => `${s.element} (${s.over.length})`))}.`}`,
     });
     const byStation = new Map<string, { n: number; els: Set<string>; max: number }>();
     for (const c of over) {
@@ -132,7 +142,7 @@ export function interpretSynthesis(d: ReportInput): Item[] {
     const worst = over.reduce((b, c) => ((c.ratio ?? 0) > (b.ratio ?? 0) ? c : b), over[0]!);
     const high = over.filter((c) => (c.ratio ?? 0) > 2).length;
     out.push({
-      text: `La station la plus touchée est ${ws} (${wv.n} ${pl(wv.n, "dépassement")}, ${wv.els.size} ${pl(wv.els.size, "élément")} concerné${wv.els.size > 1 ? "s" : ""}). Le dépassement le plus marqué est celui de ${worst.element} à ${worst.station}${dateOf(worst)} : ${fr(worst.concentration, 3)} ${worst.unite} pour une limite de ${fr(worst.limit, 3)} ${worst.limitUnit}, soit ${fr(worst.ratio, 1)} fois la limite.${high ? ` Parmi les dépassements, ${high} ${pl(high, "dépasse", "dépassent")} plus de deux fois la limite.` : " Aucun dépassement n'atteint le double de la limite."}`,
+      text: `La station la plus touchée est ${ws} (${wv.n} ${pl(wv.n, "dépassement")}, ${wv.els.size} ${pl(wv.els.size, noun)} concerné${wv.els.size > 1 ? "s" : ""}). Le dépassement le plus marqué est celui de ${worst.element} à ${worst.station}${dateOf(worst)} : ${fr(worst.concentration, 3)} ${worst.unite} pour une limite de ${fr(worst.limit, 3)} ${worst.limitUnit}, soit ${fr(worst.ratio, 1)} fois la limite.${high ? ` Parmi les dépassements, ${high} ${pl(high, "dépasse", "dépassent")} plus de deux fois la limite.` : " Aucun dépassement n'atteint le double de la limite."}`,
     });
   }
 
@@ -184,6 +194,7 @@ export function interpretIndices(d: ReportInput): Item[] {
   const out: Item[] = [
     { text: "Les indices sont calculés à partir de la concentration moyenne de chaque élément à chaque station, rapportée à sa valeur de référence (voir « Limites et précautions »). FC et PI : rapport à la référence ; Igeo (Müller) : échelle logarithmique ; Er et RI (Hakanson) : risque écologique pondéré par la toxicité ; PLI (Tomlinson) et degré de contamination Cd (Hakanson) : cumul sur tous les éléments ; Nemerow : indice qui accentue le poids de l'élément le plus élevé." },
   ];
+  if (d.elements.some(isParticulate)) out.push({ text: "Ces indices ne sont calculés que pour les éléments traces : PM2.5 et PM10, qui mesurent une masse de particules, en sont exclus (ils restent évalués dans l'analyse de conformité et sur les cartes de concentration)." });
   const sts = [...d.stations].filter((s) => Number.isFinite(s.ri) || Number.isFinite(s.pli));
   if (!sts.length) return out;
 
@@ -314,7 +325,9 @@ export function interpretLimits(d: ReportInput): Item[] {
 
   // Valeurs de référence des indices
   const matrix = d.matrix as Matrix;
-  const refs = d.elements.map((el) => ({ el, row: d.idx.find((r) => r.element === el), lim: d.conf.find((c) => c.element === el && c.limit != null) })).filter((x) => x.row && !isParticulate(x.el));
+  const parts = d.elements.filter(isParticulate);
+  if (parts.length) out.push({ text: `Les valeurs guides de l'OMS pour ${list(parts)} s'expriment en moyennes (annuelle, ou sur 24 h avec un 99e percentile) : comparer des mesures individuelles à ces valeurs reste indicatif, et une conformité stricte suppose des moyennes calculées sur la période correspondante.` });
+  const refs = d.elements.filter((el) => !isParticulate(el)).map((el) => ({ el, row: d.idx.find((r) => r.element === el), lim: d.conf.find((c) => c.element === el && c.limit != null) })).filter((x) => x.row);
   if (refs.length) {
     const base = BASE_UNIT[matrix] ?? "";
     out.push({ text: `Les indices FC, PI, Igeo et Er dépendent de la valeur de référence adoptée pour chaque élément (${refs.map((x) => `${x.el} : ${fr(x.row!.ref, 3)}`).join(" ; ")}${base ? ` ${base}` : ""}).` });

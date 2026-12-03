@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader, Panel } from "@/components/etm/ui";
 import { DataTable, type Col } from "@/components/etm/DataTable";
 import { useAnalysis } from "@/lib/etm/store";
-import { downloadBlob, fmt, parseCSV, REQUIRED, sampleCSV, type Row } from "@/lib/etm/analysis";
+import { decodeText, downloadBlob, fmt, isKnownUnit, parseCSV, REQUIRED, sampleCSV, type Row } from "@/lib/etm/analysis";
 import { pageHead } from "@/lib/etm/head";
 import { cn } from "@/lib/utils";
 
@@ -41,11 +41,13 @@ function ImportPage() {
     }
     a.setData(r.rows, name);
     toast.success(`${r.rows.length} mesures importées`);
+    const badUnits = [...new Set(r.rows.map((x) => x.unite))].filter((u) => !isKnownUnit(u));
+    if (badUnits.length) toast.warning(`Unités non reconnues : ${badUnits.map((u) => `« ${u} »`).join(", ")}. Les mesures concernées ne pourront pas être comparées aux normes (unités attendues : mg/L, mg/kg, µg/m³…).`, { duration: 12000 });
   };
   const onFile = async (f?: File) => {
     if (!f) return;
     if (!f.name.toLowerCase().endsWith(".csv")) { toast.error("Le fichier doit être au format CSV"); return; }
-    load(await f.text(), f.name);
+    load(decodeText(await f.arrayBuffer()), f.name);
   };
 
   const inMatrix = a.matrixRows.length;

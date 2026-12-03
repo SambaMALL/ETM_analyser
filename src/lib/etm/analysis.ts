@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import { BASE_UNIT, CRUST_BACKGROUND, isParticulate, TOXIC_FACTOR, type Matrix, type Norm } from "./norms";
+import { BASE_UNIT, CRUST_BACKGROUND, TOXIC_FACTOR, isParticulate, type Matrix, type Norm } from "./norms";
 
 export const REQUIRED = ["Station", "Latitude", "Longitude", "Date", "Matrice", "Element", "Concentration", "Unite"];
 
@@ -37,10 +37,10 @@ const EL_NAMES: Record<string, string> = {
   manganese: "Mn", vanadium: "V", antimoine: "Sb", antimony: "Sb", selenium: "Se",
 };
 export function normElement(s: string): string {
-  // Particules : « PM2.5 », « PM2,5 », « PM 2.5 », « PM₂.₅ », « pm10 »… (à traiter avant le repli sur les 2 premières lettres)
-  const pm = s.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (pm === "pm25") return "PM2.5";
-  if (pm === "pm10") return "PM10";
+  // Particules : « PM2.5 », « Pm2,5 », « PM 2.5 », « PM25 », « pm10 »… (sinon les chiffres seraient supprimés et tout deviendrait « Pm »)
+  const pm = strip(s).replace(/[\u2080-\u2089]/g, (d) => String(d.charCodeAt(0) - 0x2080)).replace(/[\s_-]/g, "");
+  if (/^pm2[.,]?5$/.test(pm)) return "PM2.5";
+  if (/^pm10$/.test(pm)) return "PM10";
   const k = strip(s).replace(/[^a-z]/g, "");
   if (!k) return "";
   if (EL_NAMES[k]) return EL_NAMES[k];
@@ -52,6 +52,18 @@ export function normMatrix(s: string): Matrix | null {
   if (["sol", "soil", "sols", "sediment", "sediments"].includes(k)) return "Sol";
   if (k === "air") return "Air";
   return null;
+}
+
+/**
+ * Décode un fichier texte : UTF-8 en priorité, sinon Windows-1252 (CSV enregistré par Excel en « ANSI »),
+ * qui sinon transforme « µg/m³ » en « �g/m� » et rend les unités illisibles.
+ */
+export function decodeText(buf: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^\uFEFF/, "");
+  } catch {
+    return new TextDecoder("windows-1252").decode(buf);
+  }
 }
 
 export function parseCSV(text: string): ParseResult {
@@ -92,7 +104,15 @@ const UNITS: Record<string, { dim: string; f: number }> = {
   "ug/m3": { dim: "a", f: 1 }, "ng/m3": { dim: "a", f: 1e-3 }, "mg/m3": { dim: "a", f: 1e3 },
 };
 const nu = (u: string) =>
-  u.replace(/[µμ]/g, "u").replace(/³/g, "3").replace(/\s/g, "").toLowerCase();
+  u
+    .replace(/[µμ]/g, "u")
+    .replace(/³/g, "3")
+    // Filet de sécurité : « µg/m³ » lu avec le mauvais encodage devient « �g/m� »
+    .replace(/\uFFFD(?=g)/g, "u")
+    .replace(/m\uFFFD/gi, (m0) => `${m0[0]}3`)
+    .replace(/\s/g, "")
+    .toLowerCase();
+export const isKnownUnit = (u: string) => !!UNITS[nu(u)];
 export function convert(v: number, from: string, to: string): number | null {
   const a = UNITS[nu(from)];
   const b = UNITS[nu(to)];
@@ -169,7 +189,7 @@ export function stationMeans(rows: Row[], matrix: Matrix) {
 export function computeIndices(rows: Row[], matrix: Matrix, refOf: (el: string) => number) {
   const means = stationMeans(rows, matrix);
   const idx: IndexRow[] = means.map((m) => {
-    // PM2.5 / PM10 : concentration moyenne uniquement, pas d'indices géochimiques.
+    // PM2.5 / PM10 : masse de particules, pas un élément trace → pas d'indices géochimiques (la concentration reste disponible)
     if (isParticulate(m.element)) return { station: m.station, lat: m.lat, lon: m.lon, element: m.element, conc: m.conc, ref: NaN, fc: NaN, igeo: NaN, pi: NaN, er: null, tf: null };
     const ref = refOf(m.element);
     const fc = ref > 0 ? m.conc / ref : NaN;
@@ -182,7 +202,6 @@ export function computeIndices(rows: Row[], matrix: Matrix, refOf: (el: string) 
   const byStation = new Map<string, IndexRow[]>();
   for (const i of idx) byStation.set(i.station, [...(byStation.get(i.station) ?? []), i]);
   const stations: StationIdx[] = [...byStation.entries()].map(([station, all]) => {
-    // Les indices intégrés (PLI, Cd, RI, Nemerow) ne portent que sur les éléments géochimiques, pas sur les particules.
     const list = all.filter((l) => !isParticulate(l.element));
     if (!list.length) return { station, lat: all[0]!.lat, lon: all[0]!.lon, n: 0, pli: NaN, cd: NaN, ri: NaN, nemerow: NaN };
     const fcs = list.map((l) => l.fc).filter((x) => Number.isFinite(x) && x > 0);
@@ -257,7 +276,7 @@ export function sampleCSV(): string {
   const cfg: Record<Matrix, { unit: string; els: Record<string, number> }> = {
     Sol: { unit: "mg/kg", els: { Pb: 45, Cd: 0.9, Cr: 70, Cu: 40, Zn: 150, As: 9, Hg: 0.3, Ni: 35, Co: 12 } },
     Eau: { unit: "mg/L", els: { Pb: 0.008, Cd: 0.002, Cr: 0.03, Cu: 0.4, Zn: 0.9, As: 0.007, Hg: 0.0008, Ni: 0.03 } },
-    Air: { unit: "µg/m³", els: { Pb: 0.3, Cd: 0.004, As: 0.005, Ni: 0.015, "PM2.5": 18, PM10: 45 } },
+    Air: { unit: "µg/m³", els: { Pb: 0.3, Cd: 0.004, As: 0.005, Ni: 0.015, "PM2.5": 9, "PM10": 24 } },
   };
   const lines = [REQUIRED.join(";")];
   for (const [mat, c] of Object.entries(cfg) as [Matrix, (typeof cfg)["Sol"]][]) {

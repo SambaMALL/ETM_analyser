@@ -2,6 +2,10 @@ export type Matrix = "Eau" | "Sol" | "Air";
 export const MATRICES: Matrix[] = ["Eau", "Sol", "Air"];
 export const BASE_UNIT: Record<Matrix, string> = { Eau: "mg/L", Sol: "mg/kg", Air: "µg/m³" };
 
+/** Particules en suspension : paramètres de qualité de l'air (masse de particules), pas des éléments traces. */
+export const PARTICULATE = ["PM2.5", "PM10"];
+export const isParticulate = (el: string) => PARTICULATE.includes(el);
+
 export interface Limit {
   element: string;
   limit: number;
@@ -195,9 +199,11 @@ export const NORMS: Norm[] = [
   {
     id: "oms-air",
     matrix: "Air",
-    name: "OMS — Qualité de l'air (moyenne annuelle)",
-    source: "WHO Air Quality Guidelines for Europe, 2nd ed. (2000) pour les métaux ; WHO global air quality guidelines (2021) pour PM2.5 et PM10",
+    name: "OMS — Qualité de l'air, moyenne annuelle",
+    source: "WHO global air quality guidelines (2021) pour PM2.5 et PM10 ; WHO Air Quality Guidelines for Europe, 2nd ed. (2000) pour les métaux",
     limits: [
+      L("PM2.5", 5, "µg/m³", "Moyenne annuelle (AQG 2021)"),
+      L("PM10", 15, "µg/m³", "Moyenne annuelle (AQG 2021)"),
       L("Pb", 0.5, "µg/m³", "Moyenne annuelle"),
       L("Cd", 0.005, "µg/m³", "Moyenne annuelle"),
       L("Hg", 1, "µg/m³", "Moyenne annuelle"),
@@ -214,6 +220,16 @@ export const NORMS: Norm[] = [
     limits: [
       L("PM2.5", 15, "µg/m³", "Moyenne 24 h (AQG 2021, 99e centile)"),
       L("PM10", 45, "µg/m³", "Moyenne 24 h (AQG 2021, 99e centile)"),
+    ],
+  },
+  {
+    id: "oms-air-24h",
+    matrix: "Air",
+    name: "OMS — Qualité de l'air, moyenne 24 h",
+    source: "WHO global air quality guidelines: Particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide (OMS, 2021)",
+    limits: [
+      L("PM2.5", 15, "µg/m³", "Moyenne 24 h, 99e percentile (AQG 2021)"),
+      L("PM10", 45, "µg/m³", "Moyenne 24 h, 99e percentile (AQG 2021)"),
     ],
   },
   {
