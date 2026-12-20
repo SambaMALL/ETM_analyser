@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportError } from "../lib/error-reporting";
 import { EtmProvider } from "@/lib/etm/store";
+import { AuthProvider } from "@/lib/auth";
 import { AppShell } from "@/components/etm/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -119,11 +120,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <EtmProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-      </EtmProvider>
+      <AuthProvider>
+        <EtmProvider>
+          <AppShell>
+            <Outlet />
+          </AppShell>
+        </EtmProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -9,6 +9,7 @@ import { useAnalysis } from "@/lib/etm/store";
 import { decodeText, downloadBlob, fmt, REQUIRED, sampleCSV, type Row } from "@/lib/etm/analysis";
 import { autoImport, FIELDS, readTable, detectMapping, type Confidence, type FieldKey, type ImportResult, type Mapping, type RawTable } from "@/lib/etm/import";
 import { ImportDialog } from "@/components/etm/ImportDialog";
+import { useAuth } from "@/lib/auth";
 import { pageHead } from "@/lib/etm/head";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ const cols: Col<Row>[] = [
 
 function ImportPage() {
   const a = useAnalysis();
+  const auth = useAuth();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [report, setReport] = useState<{ dropped: number; total: number; kept: number } | null>(null);
@@ -122,6 +124,11 @@ function ImportPage() {
           {last && (
             <Button size="sm" variant="outline" onClick={() => setPending(last)}>
               Revoir l'association des colonnes
+            </Button>
+          )}
+          {auth.configured && (
+            <Button size="sm" asChild>
+              <Link to="/projets">Enregistrer dans un projet</Link>
             </Button>
           )}
         </div>
