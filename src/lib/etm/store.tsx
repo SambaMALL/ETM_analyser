@@ -13,6 +13,10 @@ interface Ctx {
   setNormId: (id: string) => void;
   refs: Record<string, number>;
   setRef: (el: string, v: number | undefined) => void;
+  /** Valeurs de référence de toutes les matrices (pour l'enregistrement d'un projet). */
+  allRefs: Record<string, Record<string, number>>;
+  /** Restaure les réglages d'un projet enregistré. */
+  restore: (s: { matrix?: Matrix | undefined; normId?: string | undefined; refs?: Record<string, Record<string, number>> | undefined }) => void;
 }
 // Keep a single context instance across hot reloads to avoid "provider missing" crashes
 const g = globalThis as unknown as { __etmCtx?: React.Context<Ctx | null> };
@@ -68,6 +72,13 @@ export function EtmProvider({ children }: { children: ReactNode }) {
     },
     normId,
     setNormId,
+    allRefs: refsByMatrix,
+    restore: (s) => {
+      if (s.matrix) setMatrixS(s.matrix);
+      if (s.normId && NORMS.some((n) => n.id === s.normId)) setNormId(s.normId);
+      else if (s.matrix) setNormId(normsFor(s.matrix)[0]!.id);
+      if (s.refs) setRefs(s.refs);
+    },
     refs: refsByMatrix[matrix] ?? {},
     setRef: (el, v) =>
       setRefs((p) => {

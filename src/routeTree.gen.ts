@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CartographieRouteImport } from './routes/cartographie'
 import { Route as ConformiteRouteImport } from './routes/conformite'
+import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as GraphiquesRouteImport } from './routes/graphiques'
 import { Route as IndicesRouteImport } from './routes/indices'
+import { Route as ProjetsRouteImport } from './routes/projets'
 import { Route as RapportRouteImport } from './routes/rapport'
 import { Route as ReferencesRouteImport } from './routes/references'
 import { Route as TableauDeBordRouteImport } from './routes/tableau-de-bord'
@@ -33,6 +35,11 @@ const ConformiteRoute = ConformiteRouteImport.update({
   path: '/conformite',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnexionRoute = ConnexionRouteImport.update({
+  id: '/connexion',
+  path: '/connexion',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GraphiquesRoute = GraphiquesRouteImport.update({
   id: '/graphiques',
   path: '/graphiques',
@@ -41,6 +48,11 @@ const GraphiquesRoute = GraphiquesRouteImport.update({
 const IndicesRoute = IndicesRouteImport.update({
   id: '/indices',
   path: '/indices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjetsRoute = ProjetsRouteImport.update({
+  id: '/projets',
+  path: '/projets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RapportRoute = RapportRouteImport.update({
@@ -63,8 +75,10 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cartographie': typeof CartographieRoute
   '/conformite': typeof ConformiteRoute
+  '/connexion': typeof ConnexionRoute
   '/graphiques': typeof GraphiquesRoute
   '/indices': typeof IndicesRoute
+  '/projets': typeof ProjetsRoute
   '/rapport': typeof RapportRoute
   '/references': typeof ReferencesRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
@@ -73,8 +87,10 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cartographie': typeof CartographieRoute
   '/conformite': typeof ConformiteRoute
+  '/connexion': typeof ConnexionRoute
   '/graphiques': typeof GraphiquesRoute
   '/indices': typeof IndicesRoute
+  '/projets': typeof ProjetsRoute
   '/rapport': typeof RapportRoute
   '/references': typeof ReferencesRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
@@ -84,8 +100,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/cartographie': typeof CartographieRoute
   '/conformite': typeof ConformiteRoute
+  '/connexion': typeof ConnexionRoute
   '/graphiques': typeof GraphiquesRoute
   '/indices': typeof IndicesRoute
+  '/projets': typeof ProjetsRoute
   '/rapport': typeof RapportRoute
   '/references': typeof ReferencesRoute
   '/tableau-de-bord': typeof TableauDeBordRoute
@@ -96,8 +114,10 @@ export interface FileRouteTypes {
     | '/'
     | '/cartographie'
     | '/conformite'
+    | '/connexion'
     | '/graphiques'
     | '/indices'
+    | '/projets'
     | '/rapport'
     | '/references'
     | '/tableau-de-bord'
@@ -106,8 +126,10 @@ export interface FileRouteTypes {
     | '/'
     | '/cartographie'
     | '/conformite'
+    | '/connexion'
     | '/graphiques'
     | '/indices'
+    | '/projets'
     | '/rapport'
     | '/references'
     | '/tableau-de-bord'
@@ -116,8 +138,10 @@ export interface FileRouteTypes {
     | '/'
     | '/cartographie'
     | '/conformite'
+    | '/connexion'
     | '/graphiques'
     | '/indices'
+    | '/projets'
     | '/rapport'
     | '/references'
     | '/tableau-de-bord'
@@ -127,8 +151,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CartographieRoute: typeof CartographieRoute
   ConformiteRoute: typeof ConformiteRoute
+  ConnexionRoute: typeof ConnexionRoute
   GraphiquesRoute: typeof GraphiquesRoute
   IndicesRoute: typeof IndicesRoute
+  ProjetsRoute: typeof ProjetsRoute
   RapportRoute: typeof RapportRoute
   ReferencesRoute: typeof ReferencesRoute
   TableauDeBordRoute: typeof TableauDeBordRoute
@@ -157,6 +183,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConformiteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connexion': {
+      id: '/connexion'
+      path: '/connexion'
+      fullPath: '/connexion'
+      preLoaderRoute: typeof ConnexionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/graphiques': {
       id: '/graphiques'
       path: '/graphiques'
@@ -169,6 +202,13 @@ declare module '@tanstack/react-router' {
       path: '/indices'
       fullPath: '/indices'
       preLoaderRoute: typeof IndicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projets': {
+      id: '/projets'
+      path: '/projets'
+      fullPath: '/projets'
+      preLoaderRoute: typeof ProjetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rapport': {
@@ -199,8 +239,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CartographieRoute: CartographieRoute,
   ConformiteRoute: ConformiteRoute,
+  ConnexionRoute: ConnexionRoute,
   GraphiquesRoute: GraphiquesRoute,
   IndicesRoute: IndicesRoute,
+  ProjetsRoute: ProjetsRoute,
   RapportRoute: RapportRoute,
   ReferencesRoute: ReferencesRoute,
   TableauDeBordRoute: TableauDeBordRoute,

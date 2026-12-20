@@ -1,15 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  Upload, LayoutDashboard, ShieldCheck, FlaskConical, BarChart3, Map, FileText, BookOpen, ChevronDown, Moon, Sun, Atom,
+  Upload, LayoutDashboard, ShieldCheck, FlaskConical, BarChart3, Map, FileText, BookOpen, ChevronDown, Moon, Sun, Atom, FolderOpen, UserRound,
 } from "lucide-react";
 import { useAnalysis } from "@/lib/etm/store";
+import { useAuth } from "@/lib/auth";
 import { MATRICES, normsFor } from "@/lib/etm/norms";
 import { NativeSelect } from "./ui";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { to: "/", label: "Import des données", icon: Upload },
+  { to: "/projets", label: "Projets enregistrés", icon: FolderOpen },
   { to: "/tableau-de-bord", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/conformite", label: "Analyse de conformité", icon: ShieldCheck },
   { to: "/indices", label: "Indices de pollution", icon: FlaskConical },
@@ -21,6 +23,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const a = useAnalysis();
+  const auth = useAuth();
   const [verif, setVerif] = useState(false);
   const [dark, setDark] = useState(false);
   useEffect(() => {
@@ -34,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navigation principale"
         className="glass fixed bottom-3 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] -translate-x-1/2 gap-1 overflow-x-auto rounded-full p-1.5 lg:bottom-auto lg:left-5 lg:top-1/2 lg:-translate-y-1/2 lg:translate-x-0 lg:flex-col lg:overflow-visible"
       >
-        {NAV.map((n) => (
+        {NAV.filter((n) => n.to !== "/projets" || auth.configured).map((n) => (
           <Link
             key={n.to}
             to={n.to}
@@ -51,6 +54,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         ))}
         <div className="mx-2 my-1 border-t border-foreground/10 lg:mx-1" />
+        {auth.configured && (
+          <Link
+            to="/connexion"
+            title={auth.user ? `Compte : ${auth.user.email ?? ""}` : "Se connecter"}
+            aria-label={auth.user ? "Mon compte" : "Se connecter"}
+            className={cn(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors",
+              auth.user ? "bg-primary/15 text-primary hover:bg-primary/25" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            {auth.user ? (auth.user.email ?? "?").charAt(0).toUpperCase() : <UserRound className="h-[18px] w-[18px]" />}
+          </Link>
+        )}
         <button
           onClick={() => setDark((d) => !d)}
           title={dark ? "Mode clair" : "Mode sombre"}
